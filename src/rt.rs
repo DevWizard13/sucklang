@@ -1,0 +1,54 @@
+use crate::ast;
+use std::io;
+use std::{collections::HashMap, ops::Add};
+
+pub fn run(code: ast::Program) {
+    let mut vars: HashMap<String, i64> = HashMap::new();
+    let mut i = 0;
+    loop {
+        match code.0.get(i) {
+            None => return,
+            Some(ln) => eval_instruction(ln, &mut i, &mut vars),
+        }
+        i += 1;
+    }
+}
+
+fn eval_instruction(ln: &ast::Instruction, i: &mut usize, vars: &mut HashMap<String, i64>) {
+    match ln {
+        ast::Instruction::Let(nv) => {
+            vars.insert(nv.to_owned(), 0);
+        }
+        ast::Instruction::Add(var, val) => {
+            *vars.get_mut(&var.to_owned()).expect("var not found") += val;
+        }
+        ast::Instruction::Goto(line) => *i = *line as usize,
+        ast::Instruction::Input(var) => {
+            let mut newval = String::new();
+            println!("Input value for {}", var);
+            io::stdin()
+                .read_line(&mut newval)
+                .expect("can't read stdin");
+            let newnum: i64 = newval.trim().parse().expect("not a number");
+            *vars.get_mut(var).expect("var not found") = newnum;
+        }
+        ast::Instruction::If(cond, inst) => {
+            if condition_eval(cond, &vars) {
+                eval_instruction(inst, i, vars);
+            }
+        }
+        ast::Instruction::Print(var) => {
+            println!("{}", vars[var.as_str()]);
+        }
+    };
+}
+
+fn condition_eval(cond: &ast::Condition, vars: &HashMap<String, i64>) -> bool {
+    match cond.op {
+        ast::Op::Eq => vars[cond.lhs.as_str()] == cond.rhs,
+        ast::Op::Gt => vars[cond.lhs.as_str()] > cond.rhs,
+        ast::Op::Lt => vars[cond.lhs.as_str()] < cond.rhs,
+        ast::Op::Ge => vars[cond.lhs.as_str()] >= cond.rhs,
+        ast::Op::Le => vars[cond.lhs.as_str()] <= cond.rhs,
+    }
+}
