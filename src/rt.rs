@@ -4,25 +4,36 @@ use std::{collections::HashMap, ops::Add};
 
 pub fn run(code: ast::Program) {
     let mut vars: HashMap<String, i64> = HashMap::new();
+    let mut labels: HashMap<String, i64> = HashMap::new();
     let mut i = 0;
     loop {
         match code.0.get(i) {
             None => return,
-            Some(ln) => eval_instruction(ln, &mut i, &mut vars),
+            Some(ln) => eval_instruction(ln, &mut i, &mut vars, &mut labels),
         }
         i += 1;
     }
 }
 
-fn eval_instruction(ln: &ast::Instruction, i: &mut usize, vars: &mut HashMap<String, i64>) {
+fn eval_instruction(
+    ln: &ast::Instruction,
+    i: &mut usize,
+    vars: &mut HashMap<String, i64>,
+    labels: &mut HashMap<String, i64>,
+) {
     match ln {
+        ast::Instruction::Label(name) => {
+            labels.insert(name.to_owned(), i.to_owned() as i64);
+        }
         ast::Instruction::Let(nv) => {
             vars.insert(nv.to_owned(), 0);
         }
         ast::Instruction::Add(var, val) => {
             *vars.get_mut(&var.to_owned()).expect("var not found") += val;
         }
-        ast::Instruction::Goto(line) => *i = *line as usize,
+        ast::Instruction::Goto(line) => {
+            *i = labels[line.as_str()] as usize;
+        }
         ast::Instruction::Input(var) => {
             let mut newval = String::new();
             println!("Input value for {}", var);
@@ -34,7 +45,7 @@ fn eval_instruction(ln: &ast::Instruction, i: &mut usize, vars: &mut HashMap<Str
         }
         ast::Instruction::If(cond, inst) => {
             if condition_eval(cond, &vars) {
-                eval_instruction(inst, i, vars);
+                eval_instruction(inst, i, vars, labels);
             }
         }
         ast::Instruction::Print(var) => {

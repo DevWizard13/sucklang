@@ -12,7 +12,9 @@ parsers! {
         "print".pad(), @v=Var.slice() => ast::Instruction::Print(v.to_string());
         "if".pad(), @cnd=Condition.wrapped("(", ")").pad(), @inst=Instruction
             => ast::Instruction::If(cnd, Box::new(inst));
-        "goto".pad(), @ln=Digits.slice() => ast::Instruction::Goto(ln.parse().unwrap());
+        "goto".pad(), @ln=Var.slice() => ast::Instruction::Goto(ln.to_string());
+        "label".pad(), @name=Var.slice().pad()
+            => ast::Instruction::Label(name.to_string());
     }
 
     Condition -> ast::Condition {@lhs=Var.slice(), Sep, @op=BoolOp, Sep, @rhs=Digits.slice()

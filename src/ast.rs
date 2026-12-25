@@ -3,11 +3,12 @@ pub struct Program(pub Vec<Instruction>);
 
 #[derive(Debug)]
 pub enum Instruction {
+    Label(String),
     Let(String),
     Input(String),
     Add(String, i64),
     Print(String),
-    Goto(i64),
+    Goto(String),
     If(Condition, Box<Instruction>),
 }
 
