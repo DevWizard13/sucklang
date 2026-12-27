@@ -14,7 +14,7 @@ pub enum Instruction {
     Sub(String, i64),
     Print(Expr),
     Goto(String),
-    If(Condition, Box<Instruction>),
+    If(Condition, Block),
     Call(String),
     Return(Expr),
 }

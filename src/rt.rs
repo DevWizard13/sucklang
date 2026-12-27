@@ -77,7 +77,7 @@ fn eval_instruction(
         }
         ast::Instruction::If(cond, inst) => {
             if condition_eval(cond, &vars) {
-                eval_instruction(inst, i, vars, labels, funcs, ret);
+                exec_block(inst.clone(), vars, labels, funcs);
             }
         }
         ast::Instruction::Print(var) => {

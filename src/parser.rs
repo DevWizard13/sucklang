@@ -12,8 +12,8 @@ parsers! {
         "sub".pad(), @lhs=Var.slice(), Sep, @rhs=Digits.slice()
             => ast::Instruction::Sub(lhs.parse().unwrap(), rhs.parse().unwrap());
         "print".pad(), @v=Expr => ast::Instruction::Print(v);
-        "if".pad(), @cnd=Condition.wrap("(", ")").pad(), @inst=Instruction
-            => ast::Instruction::If(cnd, Box::new(inst));
+        "if".pad(), @cnd=Condition.wrap("(", ")").pad(), @inst=Block
+            => ast::Instruction::If(cnd, inst);
         "goto".pad(), @ln=Var.slice() => ast::Instruction::Goto(ln.to_string());
         "label".pad(), @name=Var.slice().pad()
             => ast::Instruction::Label(name.to_string());
