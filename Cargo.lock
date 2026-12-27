@@ -5,7 +5,7 @@ version = 4
 [[package]]
 name = "parsall"
 version = "0.1.0"
-source = "git+https://github.com/boxbeam/parsall#7416fd9b4eb9269348f618c332bc9c62d7b69397"
+source = "git+https://github.com/boxbeam/parsall#9b1d3f0d6be50016245953a99ac9830422e81b38"
 
 [[package]]
 name = "sucklang"
