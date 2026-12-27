@@ -1,21 +1,7 @@
 use crate::ast;
-use parsall::{
-    format::{Format, Whitespace},
-    *,
-};
-
-impl Format for Sucklang {
-    type Input = str;
-    type Context = ();
-}
-
-impl Whitespace for Sucklang {
-    type Whitespace = Silent<Sep>;
-}
+use parsall::*;
 
 parsers! {
-    #![format(Sucklang)]
-
     pub Sucklang -> ast::Program { Sep, @i=Instruction.delim_by(Newln).collect().dbg(), ";".pad()
         => ast::Program(i)}
     pub Instruction -> ast::Instruction {
@@ -23,6 +9,8 @@ parsers! {
         "input".pad(), @v=Var.slice() => ast::Instruction::Input(v.to_string());
         "add".pad(), @lhs=Var.slice(), Sep, @rhs=Digits.slice()
             => ast::Instruction::Add(lhs.parse().unwrap(), rhs.parse().unwrap());
+        "sub".pad(), @lhs=Var.slice(), Sep, @rhs=Digits.slice()
+            => ast::Instruction::Sub(lhs.parse().unwrap(), rhs.parse().unwrap());
         "print".pad(), @v=Expr => ast::Instruction::Print(v);
         "if".pad(), @cnd=Condition.wrap("(", ")").pad(), @inst=Instruction
             => ast::Instruction::If(cnd, Box::new(inst));
@@ -53,7 +41,7 @@ parsers! {
     Condition -> ast::Condition {@lhs=Var.slice(), Sep, @op=BoolOp, Sep, @rhs=Digits.slice()
         => ast::Condition{ lhs: lhs.parse().unwrap(), op, rhs: rhs.parse().unwrap() }}
 
-    Digits { ('0'..='9').rep() }
+    Digits { ('-'.opt(), '0'..='9').rep() }
     Var { char_filter(|c| !char::is_ascii_whitespace(&c) && c != ';' && c != '(').rep() }
 
     Block -> ast::Block { @i=(Instruction.delim_by(Newln).collect(), ";".pad()).pad().wrap("{", "}")

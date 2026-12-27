@@ -39,6 +39,18 @@ fn eval_instruction(
         ast::Instruction::Let(nv) => {
             vars.insert(nv.to_owned(), ast::Value::Int(0));
         }
+        ast::Instruction::Sub(var, val) => {
+            if let ast::Value::Int(i_val) = *vars.get_mut(&var.to_owned()).expect("var not found") {
+                *vars.get_mut(&var.to_owned()).expect("var not found") =
+                    ast::Value::Int(i_val - val);
+            } else {
+                panic!(
+                    "Attempted to add to variable {}, which is not an int but type {:?}",
+                    var,
+                    *vars.get_mut(&var.to_owned()).expect("var not found")
+                )
+            }
+        }
         ast::Instruction::Add(var, val) => {
             if let ast::Value::Int(i_val) = *vars.get_mut(&var.to_owned()).expect("var not found") {
                 *vars.get_mut(&var.to_owned()).expect("var not found") =

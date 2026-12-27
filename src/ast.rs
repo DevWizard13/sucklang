@@ -11,6 +11,7 @@ pub enum Instruction {
     Let(String),
     Input(String),
     Add(String, i64),
+    Sub(String, i64),
     Print(Expr),
     Goto(String),
     If(Condition, Box<Instruction>),
