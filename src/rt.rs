@@ -1,15 +1,17 @@
 use crate::ast;
+use std::collections::HashMap;
 use std::io;
-use std::{collections::HashMap, ops::Add};
 
 pub fn run(code: ast::Program) {
     let mut vars: HashMap<String, i64> = HashMap::new();
     let mut labels: HashMap<String, i64> = HashMap::new();
+    let mut funcs: HashMap<String, ast::Block> = HashMap::new();
+
     let mut i = 0;
     loop {
         match code.0.get(i) {
             None => return,
-            Some(ln) => eval_instruction(ln, &mut i, &mut vars, &mut labels),
+            Some(ln) => eval_instruction(ln, &mut i, &mut vars, &mut labels, &mut funcs),
         }
         i += 1;
     }
@@ -20,6 +22,7 @@ fn eval_instruction(
     i: &mut usize,
     vars: &mut HashMap<String, i64>,
     labels: &mut HashMap<String, i64>,
+    funcs: &mut HashMap<String, ast::Block>,
 ) {
     match ln {
         ast::Instruction::Label(name) => {
@@ -45,13 +48,35 @@ fn eval_instruction(
         }
         ast::Instruction::If(cond, inst) => {
             if condition_eval(cond, &vars) {
-                eval_instruction(inst, i, vars, labels);
+                eval_instruction(inst, i, vars, labels, funcs);
             }
         }
         ast::Instruction::Print(var) => {
             println!("{}", vars[var.as_str()]);
         }
+        ast::Instruction::Func { name, body } => {
+            funcs.insert(name.to_owned(), body.clone());
+        }
+        ast::Instruction::Call(name) => {
+            exec_block(funcs[name].clone(), vars, labels, funcs);
+        }
     };
+}
+
+fn exec_block(
+    code: ast::Block,
+    vars: &mut HashMap<String, i64>,
+    labels: &mut HashMap<String, i64>,
+    funcs: &mut HashMap<String, ast::Block>,
+) {
+    let mut i = 0;
+    loop {
+        match code.0.get(i) {
+            None => return,
+            Some(ln) => eval_instruction(ln, &mut i, vars, labels, funcs),
+        }
+        i += 1;
+    }
 }
 
 fn condition_eval(cond: &ast::Condition, vars: &HashMap<String, i64>) -> bool {
