@@ -2,7 +2,7 @@ use crate::ast;
 use parsall::*;
 
 parsers! {
-    pub Sucklang -> ast::Program { Sep, @i=Instruction.delim_by(Newln).collect().dbg(), ";".pad()
+    pub Sucklang -> ast::Program { Sep, @i=Instruction.delim_by(Newln).collect().dbg(), Newln
         => ast::Program(i)}
     pub Instruction -> ast::Instruction {
         "let".pad(), @v=Var.slice() => ast::Instruction::Let(v.to_string());
@@ -44,7 +44,7 @@ parsers! {
     Digits { ('-'.opt(), '0'..='9').rep() }
     Var { char_filter(|c| !char::is_ascii_whitespace(&c) && c != ';' && c != '(').rep() }
 
-    Block -> ast::Block { @i=(Instruction.delim_by(Newln).collect(), ";".pad()).pad().wrap("{", "}")
+    Block -> ast::Block { @i=(Instruction.delim_by(Newln).collect(), Newln.drop()).pad().wrap("{", "}")
         => ast::Block(i) }
     BoolOp -> ast::Op {
         ">" => ast::Op::Gt;
@@ -53,7 +53,7 @@ parsers! {
         ">=" => ast::Op::Ge;
         "<=" => ast::Op::Le;
     }
-    Newln {";".pad(), "}".not() }
+    Newln {(";".or(";".pad().silent())), "}".not() }
 }
 
 /*
