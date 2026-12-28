@@ -2,8 +2,9 @@ use crate::ast;
 use parsall::*;
 
 parsers! {
-    pub Sucklang -> ast::Program { Sep, @i=Instruction.delim_by(Newln).collect().dbg(), Newln
-        => ast::Program(i)}
+    pub Sucklang -> ast::Program { Sep, @i=Instructions => ast::Program(i)}
+    pub Instructions -> Vec<ast::Instruction>
+        { (Instruction.delim_by(Newln).collect(), Newln.drop()).opt_default()}
     pub Instruction -> ast::Instruction {
         "let".pad(), @v=Var.slice() => ast::Instruction::Let(v.to_string());
         "input".pad(), @v=Var.slice() => ast::Instruction::Input(v.to_string());
@@ -42,9 +43,9 @@ parsers! {
         => ast::Condition{ lhs: lhs.parse().unwrap(), op, rhs: rhs.parse().unwrap() }}
 
     Digits { ('-'.opt(), '0'..='9').rep() }
-    Var { char_filter(|c| !char::is_ascii_whitespace(&c) && c != ';' && c != '(').rep() }
+    Var { char_filter(|c| matches!(c, 'a'..='z' | 'A'..='Z' | '_')).rep() }
 
-    Block -> ast::Block { @i=(Instruction.delim_by(Newln).collect(), Newln.drop()).pad().wrap("{", "}")
+    Block -> ast::Block { @i=Instructions.pad().wrap("{", "}")
         => ast::Block(i) }
     BoolOp -> ast::Op {
         ">" => ast::Op::Gt;

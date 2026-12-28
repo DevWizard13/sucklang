@@ -77,12 +77,12 @@ fn eval_instruction(
         }
         ast::Instruction::If(cond, inst) => {
             if condition_eval(cond, &vars) {
-                exec_block(inst.clone(), vars, labels, funcs);
+                exec_block(inst.clone(), vars, i, labels, funcs);
             }
         }
         ast::Instruction::Print(var) => {
             let to_print = match var {
-                ast::Expr::Func(name) => exec_block(funcs[name].clone(), vars, labels, funcs),
+                ast::Expr::Func(name) => exec_block(funcs[name].clone(), vars, i, labels, funcs),
                 ast::Expr::Variable(name) => vars[name.as_str()].clone(),
                 ast::Expr::Literal(lit) => lit.clone(),
             };
@@ -92,10 +92,10 @@ fn eval_instruction(
             funcs.insert(name.to_owned(), body.clone());
         }
         ast::Instruction::Call(name) => {
-            exec_block(funcs[name].clone(), vars, labels, funcs);
+            exec_block(funcs[name].clone(), vars, i, labels, funcs);
         }
         ast::Instruction::Return(expr) => {
-            let res = eval(expr.clone(), vars, funcs, labels);
+            let res = eval(expr.clone(), vars, i, funcs, labels);
             *ret = res.clone();
         }
     };
@@ -104,22 +104,23 @@ fn eval_instruction(
 fn exec_block(
     code: ast::Block,
     vars: &mut HashMap<String, ast::Value>,
+    i: &mut usize,
     labels: &mut HashMap<String, i64>,
     funcs: &mut HashMap<String, ast::Block>,
 ) -> ast::Value {
-    let mut i = 0;
+    let mut j = 0;
     let mut ret_val = ast::Value::Nil;
     loop {
-        match code.0.get(i) {
+        match code.0.get(j) {
             None => return ast::Value::Nil,
             Some(ln) => {
-                eval_instruction(ln, &mut i, vars, labels, funcs, &mut ret_val);
+                eval_instruction(ln, i, vars, labels, funcs, &mut ret_val);
                 if ret_val != ast::Value::Nil {
                     return ret_val;
                 }
             }
         }
-        i += 1;
+        j += 1;
     }
 }
 
@@ -145,6 +146,7 @@ fn condition_eval(cond: &ast::Condition, vars: &HashMap<String, ast::Value>) -> 
 fn eval(
     ex: ast::Expr,
     vars: &mut HashMap<String, ast::Value>,
+    i: &mut usize,
     funcs: &mut HashMap<String, ast::Block>,
     labels: &mut HashMap<String, i64>,
 ) -> ast::Value {
@@ -159,7 +161,7 @@ fn eval(
         },
         ast::Expr::Func(f) => {
             let fn_body = funcs[f.as_str()].clone();
-            exec_block(fn_body, vars, labels, funcs)
+            exec_block(fn_body, vars, i, labels, funcs)
         }
     }
 }
