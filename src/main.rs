@@ -10,6 +10,18 @@ fn main() {
     //let ln = "fn ret_five { return -5; }; print ret_five();";
     //let ln = "let x; add x 50; if (x > 1) { print 55; };";
     //let ln = "print 1;";
+    //let ln = "
+    //let y;fn test {
+    //	print y;
+    //	let x;
+    // 	input x;
+    //  	print x;
+    //};
+    //input y;
+    //print y;
+    //call test;
+    //print x;
+    //";
     let ast = parser::Sucklang.try_match_full(ln);
     match ast {
         Ok(a) => rt::run(a),

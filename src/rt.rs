@@ -148,14 +148,19 @@ fn exec_block(
     labels: &mut HashMap<String, i64>,
     funcs: &mut HashMap<String, ast::Block>,
 ) -> ast::Value {
+    vars.enter_scope();
     let mut j = 0;
     let mut ret_val = ast::Value::Nil;
     loop {
         match code.0.get(j) {
-            None => return ast::Value::Nil,
+            None => {
+                vars.exit_scope();
+                return ast::Value::Nil;
+            }
             Some(ln) => {
                 eval_instruction(ln, i, vars, labels, funcs, &mut ret_val);
                 if ret_val != ast::Value::Nil {
+                    vars.exit_scope();
                     return ret_val;
                 }
             }
