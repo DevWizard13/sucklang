@@ -2,8 +2,49 @@ use crate::ast;
 use std::collections::HashMap;
 use std::io;
 
+struct Variables(Vec<HashMap<String, ast::Value>>);
+
+impl Variables {
+    fn new() -> Self {
+        Variables(vec![])
+    }
+    fn enter_scope(&mut self) {
+        self.0.push(HashMap::new());
+    }
+    fn exit_scope(&mut self) {
+        self.0.pop();
+    }
+    fn create(&mut self, name: String, val: ast::Value) {
+        self.0.last_mut().unwrap().insert(name, val);
+    }
+    fn assign(&mut self, name: String, val: ast::Value) {
+        for i in self.0.iter_mut().rev() {
+            if let Some(v) = i.get_mut(&name) {
+                *v = val;
+                return;
+            }
+        }
+    }
+    fn get_mut(&mut self, name: String) -> Result<&mut ast::Value, ()> {
+        for i in self.0.iter_mut().rev() {
+            if let Some(v) = i.get_mut(&name) {
+                return Ok(v);
+            }
+        }
+        return Err(());
+    }
+    fn get(&self, name: String) -> Result<ast::Value, ()> {
+        for i in self.0.iter().rev() {
+            if let Some(v) = i.get(&name) {
+                return Ok(v.clone());
+            }
+        }
+        return Err(());
+    }
+}
+
 pub fn run(code: ast::Program) {
-    let mut vars: HashMap<String, ast::Value> = HashMap::new();
+    let mut vars = Variables::new();
     let mut labels: HashMap<String, i64> = HashMap::new();
     let mut funcs: HashMap<String, ast::Block> = HashMap::new();
 
@@ -27,7 +68,7 @@ pub fn run(code: ast::Program) {
 fn eval_instruction(
     ln: &ast::Instruction,
     i: &mut usize,
-    vars: &mut HashMap<String, ast::Value>,
+    vars: &mut Variables,
     labels: &mut HashMap<String, i64>,
     funcs: &mut HashMap<String, ast::Block>,
     ret: &mut ast::Value,
@@ -37,29 +78,28 @@ fn eval_instruction(
             labels.insert(name.to_owned(), i.to_owned() as i64);
         }
         ast::Instruction::Let(nv) => {
-            vars.insert(nv.to_owned(), ast::Value::Int(0));
+            vars.create(nv.to_owned(), ast::Value::Int(0));
         }
         ast::Instruction::Sub(var, val) => {
-            if let ast::Value::Int(i_val) = *vars.get_mut(&var.to_owned()).expect("var not found") {
-                *vars.get_mut(&var.to_owned()).expect("var not found") =
-                    ast::Value::Int(i_val - val);
+            if let ast::Value::Int(i_val) = *vars.get_mut(var.to_owned()).expect("var not found") {
+                let next_val = ast::Value::Int(i_val - val);
             } else {
                 panic!(
                     "Attempted to add to variable {}, which is not an int but type {:?}",
                     var,
-                    *vars.get_mut(&var.to_owned()).expect("var not found")
+                    *vars.get_mut(var.to_owned()).expect("var not found")
                 )
             }
         }
         ast::Instruction::Add(var, val) => {
-            if let ast::Value::Int(i_val) = *vars.get_mut(&var.to_owned()).expect("var not found") {
-                *vars.get_mut(&var.to_owned()).expect("var not found") =
+            if let ast::Value::Int(i_val) = *vars.get_mut(var.to_owned()).expect("var not found") {
+                *vars.get_mut(var.to_owned()).expect("var not found") =
                     ast::Value::Int(i_val + val);
             } else {
                 panic!(
                     "Attempted to add to variable {}, which is not an int but type {:?}",
                     var,
-                    *vars.get_mut(&var.to_owned()).expect("var not found")
+                    *vars.get_mut(var.to_owned()).expect("var not found")
                 )
             }
         }
@@ -73,17 +113,17 @@ fn eval_instruction(
                 .read_line(&mut newval)
                 .expect("can't read stdin");
             let newnum: i64 = newval.trim().parse().expect("not a number");
-            *vars.get_mut(var).expect("var not found") = ast::Value::Int(newnum);
+            *vars.get_mut(var.clone()).expect("var not found") = ast::Value::Int(newnum);
         }
         ast::Instruction::If(cond, inst) => {
-            if condition_eval(cond, &vars) {
+            if condition_eval(cond, vars) {
                 exec_block(inst.clone(), vars, i, labels, funcs);
             }
         }
         ast::Instruction::Print(var) => {
             let to_print = match var {
                 ast::Expr::Func(name) => exec_block(funcs[name].clone(), vars, i, labels, funcs),
-                ast::Expr::Variable(name) => vars[name.as_str()].clone(),
+                ast::Expr::Variable(name) => vars.get(name.to_string()).unwrap().clone(),
                 ast::Expr::Literal(lit) => lit.clone(),
             };
             println!("{:?}", to_print);
@@ -103,7 +143,7 @@ fn eval_instruction(
 
 fn exec_block(
     code: ast::Block,
-    vars: &mut HashMap<String, ast::Value>,
+    vars: &mut Variables,
     i: &mut usize,
     labels: &mut HashMap<String, i64>,
     funcs: &mut HashMap<String, ast::Block>,
@@ -124,13 +164,13 @@ fn exec_block(
     }
 }
 
-fn condition_eval(cond: &ast::Condition, vars: &HashMap<String, ast::Value>) -> bool {
-    let lhs = if let ast::Value::Int(v) = vars[cond.lhs.as_str()] {
+fn condition_eval(cond: &ast::Condition, vars: &mut Variables) -> bool {
+    let lhs = if let ast::Value::Int(v) = vars.get(cond.lhs.clone()).unwrap() {
         v
     } else {
         panic!(
             "Attempted to use a non-integer value for condition: {:?}",
-            vars[cond.lhs.as_str()]
+            vars.get(cond.lhs.clone())
         )
     };
 
@@ -145,18 +185,18 @@ fn condition_eval(cond: &ast::Condition, vars: &HashMap<String, ast::Value>) -> 
 
 fn eval(
     ex: ast::Expr,
-    vars: &mut HashMap<String, ast::Value>,
+    vars: &mut Variables,
     i: &mut usize,
     funcs: &mut HashMap<String, ast::Block>,
     labels: &mut HashMap<String, i64>,
 ) -> ast::Value {
     match ex {
         ast::Expr::Literal(v) => v.clone(),
-        ast::Expr::Variable(name) => match vars.get(&name) {
-            Some(v) => v.clone(),
-            None => panic!(
+        ast::Expr::Variable(name) => match vars.get(name.clone()) {
+            Ok(v) => v.clone(),
+            Err(_) => panic!(
                 "ERROR: attempted to acces variable '{}', which doesn't exist",
-                name
+                name.clone()
             ),
         },
         ast::Expr::Func(f) => {
