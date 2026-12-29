@@ -7,7 +7,11 @@ pub struct Block(pub Vec<Instruction>);
 #[derive(Debug, Clone)]
 pub enum Instruction {
     Label(String),
-    Func { name: String, body: Block },
+    Func {
+        name: String,
+        params: Vec<String>,
+        body: Block,
+    },
     Let(String),
     Input(String),
     Add(String, i64),

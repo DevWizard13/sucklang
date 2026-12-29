@@ -128,7 +128,11 @@ fn eval_instruction(
             };
             println!("{:?}", to_print);
         }
-        ast::Instruction::Func { name, body } => {
+        ast::Instruction::Func {
+            name,
+            params: _,
+            body,
+        } => {
             funcs.insert(name.to_owned(), body.clone());
         }
         ast::Instruction::Call(name) => {

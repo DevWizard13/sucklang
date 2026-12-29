@@ -18,8 +18,13 @@ parsers! {
         "goto".pad(), @ln=Var.slice() => ast::Instruction::Goto(ln.to_string());
         "label".pad(), @name=Var.slice().pad()
             => ast::Instruction::Label(name.to_string());
-        "fn", Sep, @name=Var.slice(), Sep, @body=Block
-            => ast::Instruction::Func { name: name.to_string(), body };
+        "fn", Sep, @name=Var.slice(), @params=VarSlice.delim_by(Comma).collect::<Vec<String>>().wrap("(", ")"),
+            Sep, @body=Block
+            => ast::Instruction::Func {
+                name: name.to_string(),
+                body,
+                params: params
+            };
         "call".pad(), @name=Var.slice() => ast::Instruction::Call(name.to_string());
         "return".pad(), @v=Expr => ast::Instruction::Return(v);
     }
@@ -44,6 +49,7 @@ parsers! {
 
     Digits { ('-'.opt(), '0'..='9').rep() }
     Var { char_filter(|c| matches!(c, 'a'..='z' | 'A'..='Z' | '_')).rep() }
+    VarSlice -> String { Var.slice().map(|s| s.to_string()) }
 
     Block -> ast::Block { @i=Instructions.pad().wrap("{", "}")
         => ast::Block(i) }
@@ -55,6 +61,7 @@ parsers! {
         "<=" => ast::Op::Le;
     }
     Newln {";".then(Sep.opt()).or(";".pad().silent()) }
+    Comma {",".then(Sep.opt()).or(",".pad().silent()) }
 }
 
 /*
