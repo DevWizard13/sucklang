@@ -54,7 +54,7 @@ parsers! {
         ">=" => ast::Op::Ge;
         "<=" => ast::Op::Le;
     }
-    Newln {(";".or(";".pad().silent())), "}".not() }
+    Newln {";".then(Sep.opt()).or(";".pad().silent()) }
 }
 
 /*

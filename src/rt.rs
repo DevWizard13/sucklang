@@ -6,7 +6,7 @@ struct Variables(Vec<HashMap<String, ast::Value>>);
 
 impl Variables {
     fn new() -> Self {
-        Variables(vec![])
+        Variables(vec![HashMap::new()])
     }
     fn enter_scope(&mut self) {
         self.0.push(HashMap::new());
