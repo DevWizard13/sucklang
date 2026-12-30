@@ -1,0 +1,13 @@
+let x;
+input x;
+let i;
+for x {
+	add i 1;
+	print i;
+};
+let y;
+input y;
+while (y < 10) {
+	add y 1;
+	print y;
+};

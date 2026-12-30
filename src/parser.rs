@@ -26,6 +26,9 @@ parsers! {
             };
         "call".pad(), @c=Call => ast::Instruction::Call(c);
         "return".pad(), @v=Expr => ast::Instruction::Return(v);
+        "for".pad(), @i=Expr, Sep, @b=Block => ast::Instruction::For(i, b);
+        "while".pad(), @cnd=Condition.wrap("(", ")").pad(), @inst=Block
+            => ast::Instruction::While(cnd, inst);
     }
 
     Call -> ast::Call { @name=Var.slice(), @params=Params => ast::Call{ name: name.to_string(), params }}

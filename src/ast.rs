@@ -64,6 +64,8 @@ pub enum Instruction {
     If(Condition, Block),
     Call(Call),
     Return(Expr),
+    While(Condition, Block),
+    For(Expr, Block),
 }
 
 #[derive(Debug, Clone)]

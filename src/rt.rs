@@ -1,4 +1,4 @@
-use crate::ast::{self};
+use crate::ast::{self, Func};
 use std::collections::HashMap;
 use std::io;
 
@@ -160,6 +160,20 @@ fn eval_instruction(
         ast::Instruction::Return(expr) => {
             let res = eval(expr.clone(), vars, i, funcs, labels);
             *ret = res.clone();
+        }
+        ast::Instruction::For(itr, blk) => {
+            if let ast::Value::Int(n) = eval(itr.clone(), vars, i, funcs, labels) {
+                for _ in 0..n {
+                    exec_block(Func::no_params(blk.clone()), vars, vec![], i, labels, funcs);
+                }
+            } else {
+                panic!("Tried to iterate by non-integer {:?} in a for loop", itr)
+            }
+        }
+        ast::Instruction::While(cnd, blk) => {
+            while condition_eval(cnd, vars) {
+                exec_block(Func::no_params(blk.clone()), vars, vec![], i, labels, funcs);
+            }
         }
     };
 }
