@@ -18,17 +18,18 @@ parsers! {
         "goto".pad(), @ln=Var.slice() => ast::Instruction::Goto(ln.to_string());
         "label".pad(), @name=Var.slice().pad()
             => ast::Instruction::Label(name.to_string());
-        "fn", Sep, @name=Var.slice(), @params=VarSlice.delim_by(Comma).collect::<Vec<String>>().wrap("(", ")"),
-            Sep, @body=Block
+        "fn", Sep, @name=Var.slice(), @params=Params, Sep, @body=Block
             => ast::Instruction::Func {
                 name: name.to_string(),
                 body,
                 params: params
             };
-        "call".pad(), @name=Var.slice() => ast::Instruction::Call(name.to_string());
+        "call".pad(), @name=Var.slice(), @p=Params => ast::Instruction::Call(name.to_string(), p);
         "return".pad(), @v=Expr => ast::Instruction::Return(v);
     }
 
+    Call -> ast::Call { @name=Var.slice(), @params=Params => ast::Call{ name: name.to_string(), params }}
+    Params -> Vec<String> { VarSlice.delim_by(Comma).opt().collect::<Vec<String>>().wrap("(", ")") }
     Expr -> ast::Expr {
         @v=Value => ast::Expr::Literal(v);
         @v=Var.slice(), "()" => ast::Expr::Func(v.to_string());

@@ -5,6 +5,49 @@ pub struct Program(pub Vec<Instruction>);
 pub struct Block(pub Vec<Instruction>);
 
 #[derive(Debug, Clone)]
+pub struct Func {
+    pub params: Vec<String>,
+    pub body: Vec<Instruction>,
+}
+
+impl Func {
+    pub fn from_vals(body: Vec<Instruction>, params: Vec<String>) -> Self {
+        Self { params, body }
+    }
+    pub fn no_params(body: Block) -> Self {
+        Self {
+            body: body.0,
+            params: vec![],
+        }
+    }
+    pub fn from_inst(dec: Instruction) -> Result<Self, Instruction> {
+        if let Instruction::Func {
+            name: _,
+            params,
+            body,
+        } = dec
+        {
+            Ok(Self {
+                params,
+                body: body.0,
+            })
+        } else {
+            eprintln!(
+                "Tried to creat a func from instruction {:?} and failed",
+                dec
+            );
+            Err(dec)
+        }
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct Call {
+    pub name: String,
+    pub params: Vec<String>,
+}
+
+#[derive(Debug, Clone)]
 pub enum Instruction {
     Label(String),
     Func {
@@ -19,7 +62,7 @@ pub enum Instruction {
     Print(Expr),
     Goto(String),
     If(Condition, Block),
-    Call(String),
+    Call(String, Vec<String>),
     Return(Expr),
 }
 

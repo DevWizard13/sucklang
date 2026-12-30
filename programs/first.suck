@@ -1,0 +1,8 @@
+let x;
+fn print_five {print x;};
+input x;
+label l;
+add x 1;
+print x;
+if (x < 10) {goto l; };
+call print_five;

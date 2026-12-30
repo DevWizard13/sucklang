@@ -1,0 +1,6 @@
+let x;
+input x;
+fn log_num(num) {
+	print num;
+};
+call log_num(x);

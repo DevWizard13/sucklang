@@ -1,4 +1,4 @@
-use crate::ast;
+use crate::ast::{self, Func};
 use std::collections::HashMap;
 use std::io;
 
@@ -46,7 +46,7 @@ impl Variables {
 pub fn run(code: ast::Program) {
     let mut vars = Variables::new();
     let mut labels: HashMap<String, i64> = HashMap::new();
-    let mut funcs: HashMap<String, ast::Block> = HashMap::new();
+    let mut funcs: HashMap<String, ast::Func> = HashMap::new();
 
     let mut i = 0;
     let mut ret_val = ast::Value::Nil;
@@ -70,7 +70,7 @@ fn eval_instruction(
     i: &mut usize,
     vars: &mut Variables,
     labels: &mut HashMap<String, i64>,
-    funcs: &mut HashMap<String, ast::Block>,
+    funcs: &mut HashMap<String, ast::Func>,
     ret: &mut ast::Value,
 ) {
     match ln {
@@ -117,26 +117,44 @@ fn eval_instruction(
         }
         ast::Instruction::If(cond, inst) => {
             if condition_eval(cond, vars) {
-                exec_block(inst.clone(), vars, i, labels, funcs);
+                exec_block(
+                    ast::Func::no_params(inst.clone()),
+                    vars,
+                    vec![],
+                    i,
+                    labels,
+                    funcs,
+                );
             }
         }
         ast::Instruction::Print(var) => {
             let to_print = match var {
-                ast::Expr::Func(name) => exec_block(funcs[name].clone(), vars, i, labels, funcs),
+                ast::Expr::Func(name) => {
+                    exec_block(funcs[name].clone(), vars, vec![], i, labels, funcs)
+                }
                 ast::Expr::Variable(name) => vars.get(name.to_string()).unwrap().clone(),
                 ast::Expr::Literal(lit) => lit.clone(),
             };
             println!("{:?}", to_print);
         }
-        ast::Instruction::Func {
-            name,
-            params: _,
-            body,
-        } => {
-            funcs.insert(name.to_owned(), body.clone());
+        ast::Instruction::Func { name, params, body } => {
+            funcs.insert(
+                name.clone(),
+                ast::Func::from_vals(body.0.clone(), params.to_owned()),
+            );
         }
-        ast::Instruction::Call(name) => {
-            exec_block(funcs[name].clone(), vars, i, labels, funcs);
+        ast::Instruction::Call(name, params) => {
+            exec_block(
+                funcs[name].clone(),
+                vars,
+                params
+                    .iter()
+                    .map(|s| vars.get(s.clone()).expect("Couldn't find variable"))
+                    .collect(),
+                i,
+                labels,
+                funcs,
+            );
         }
         ast::Instruction::Return(expr) => {
             let res = eval(expr.clone(), vars, i, funcs, labels);
@@ -146,17 +164,21 @@ fn eval_instruction(
 }
 
 fn exec_block(
-    code: ast::Block,
+    code: ast::Func,
     vars: &mut Variables,
+    params: Vec<ast::Value>,
     i: &mut usize,
     labels: &mut HashMap<String, i64>,
-    funcs: &mut HashMap<String, ast::Block>,
+    funcs: &mut HashMap<String, ast::Func>,
 ) -> ast::Value {
     vars.enter_scope();
+    for (i, e) in params.iter().enumerate() {
+        vars.create(code.params[i].clone(), e.clone());
+    }
     let mut j = 0;
     let mut ret_val = ast::Value::Nil;
     loop {
-        match code.0.get(j) {
+        match code.body.get(j) {
             None => {
                 vars.exit_scope();
                 return ast::Value::Nil;
@@ -196,7 +218,7 @@ fn eval(
     ex: ast::Expr,
     vars: &mut Variables,
     i: &mut usize,
-    funcs: &mut HashMap<String, ast::Block>,
+    funcs: &mut HashMap<String, ast::Func>,
     labels: &mut HashMap<String, i64>,
 ) -> ast::Value {
     match ex {
@@ -210,7 +232,7 @@ fn eval(
         },
         ast::Expr::Func(f) => {
             let fn_body = funcs[f.as_str()].clone();
-            exec_block(fn_body, vars, i, labels, funcs)
+            exec_block(fn_body, vars, vec![], i, labels, funcs)
         }
     }
 }
