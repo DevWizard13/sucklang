@@ -43,6 +43,50 @@ impl Variables {
     }
 }
 
+struct Functions {
+    funcs: Vec<ast::Func>,
+    idx: HashMap<String, usize>,
+}
+
+impl Functions {
+    fn new() -> Self {
+        Self {
+            funcs: vec![],
+            idx: HashMap::new(),
+        }
+    }
+    fn create(&mut self, name: String, body: ast::Func) {
+        self.funcs.push(body);
+        self.idx.insert(name, self.funcs.len());
+    }
+    fn lambda(&mut self, body: ast::Func) -> usize {
+        self.funcs.push(body);
+        return self.funcs.len();
+    }
+    fn run(
+        &self,
+        index: usize,
+        vars: &mut Variables,
+        params: Vec<ast::Value>,
+        labels: &mut HashMap<String, i64>,
+        i: &mut usize,
+        funcs: &mut HashMap<String, ast::Func>,
+    ) -> ast::Value {
+        exec_block(self.funcs[index].clone(), vars, params, i, labels, funcs)
+    }
+    fn run_name(
+        &self,
+        name: &str,
+        vars: &mut Variables,
+        params: Vec<ast::Value>,
+        labels: &mut HashMap<String, i64>,
+        i: &mut usize,
+        funcs: &mut HashMap<String, ast::Func>,
+    ) -> ast::Value {
+        self.run(self.idx[name], vars, params, labels, i, funcs)
+    }
+}
+
 pub fn run(code: ast::Program) {
     let mut vars = Variables::new();
     let mut labels: HashMap<String, i64> = HashMap::new();
@@ -250,4 +294,17 @@ fn eval(
             exec_block(fn_body, vars, vec![], i, labels, funcs)
         }
     }
+}
+
+pub fn eval_lambda(
+    lambda: ast::Func,
+    fns: &mut Functions,
+    vars: &mut Variables,
+    params: Vec<ast::Value>,
+    labels: &mut HashMap<String, i64>,
+    i: &mut usize,
+    funcs: &mut HashMap<String, ast::Func>,
+) -> ast::Value {
+    let idx = fns.lambda(lambda);
+    fns.run(idx, vars, params, labels, i, funcs)
 }

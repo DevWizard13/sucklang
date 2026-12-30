@@ -46,7 +46,7 @@ parsers! {
         @d=Digits.slice() => ast::Value::Int(d.parse().expect("failed to parse int"));
         "true" => ast::Value::Bool(true);
         "false" => ast::Value::Bool(false);
-
+        @params=Params, Sep, @body=Block => ast::Value::Lambda(ast::Func{params, body: body.0});
     }
     Condition -> ast::Condition {@lhs=Var.slice(), Sep, @op=BoolOp, Sep, @rhs=Digits.slice()
         => ast::Condition{ lhs: lhs.parse().unwrap(), op, rhs: rhs.parse().unwrap() }}
