@@ -1,0 +1,6 @@
+fn test_call(some_var) {
+	print some_var;
+};
+let x;
+input x;
+call test_call(x);

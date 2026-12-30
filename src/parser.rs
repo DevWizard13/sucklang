@@ -24,7 +24,7 @@ parsers! {
                 body,
                 params: params
             };
-        "call".pad(), @name=Var.slice(), @p=Params => ast::Instruction::Call(name.to_string(), p);
+        "call".pad(), @c=Call => ast::Instruction::Call(c);
         "return".pad(), @v=Expr => ast::Instruction::Return(v);
     }
 

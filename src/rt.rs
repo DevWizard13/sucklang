@@ -1,4 +1,4 @@
-use crate::ast::{self, Func};
+use crate::ast::{self};
 use std::collections::HashMap;
 use std::io;
 
@@ -83,6 +83,7 @@ fn eval_instruction(
         ast::Instruction::Sub(var, val) => {
             if let ast::Value::Int(i_val) = *vars.get_mut(var.to_owned()).expect("var not found") {
                 let next_val = ast::Value::Int(i_val - val);
+                vars.assign(var.to_owned(), next_val);
             } else {
                 panic!(
                     "Attempted to add to variable {}, which is not an int but type {:?}",
@@ -143,11 +144,11 @@ fn eval_instruction(
                 ast::Func::from_vals(body.0.clone(), params.to_owned()),
             );
         }
-        ast::Instruction::Call(name, params) => {
+        ast::Instruction::Call(call) => {
             exec_block(
-                funcs[name].clone(),
+                funcs[&call.name].clone(),
                 vars,
-                params
+                call.params
                     .iter()
                     .map(|s| vars.get(s.clone()).expect("Couldn't find variable"))
                     .collect(),

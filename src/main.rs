@@ -5,7 +5,7 @@ mod parser;
 mod rt;
 
 fn main() {
-    let ln = include_str!("../programs/fn_test.suck");
+    let ln = include_str!("../programs/call_test.suck");
     let ast = parser::Sucklang.try_match_full(ln);
     match ast {
         Ok(a) => rt::run(a),

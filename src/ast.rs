@@ -62,7 +62,7 @@ pub enum Instruction {
     Print(Expr),
     Goto(String),
     If(Condition, Block),
-    Call(String, Vec<String>),
+    Call(Call),
     Return(Expr),
 }
 
