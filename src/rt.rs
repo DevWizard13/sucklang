@@ -64,33 +64,38 @@ impl Functions {
         return self.funcs.len();
     }
     fn run(
-        &self,
+        &mut self,
         index: usize,
         vars: &mut Variables,
         params: Vec<ast::Value>,
         labels: &mut HashMap<String, i64>,
         i: &mut usize,
-        funcs: &mut HashMap<String, ast::Func>,
     ) -> ast::Value {
-        exec_block(self.funcs[index].clone(), vars, params, i, labels, funcs)
+        exec_block(self.funcs[index].clone(), vars, params, i, labels, self)
     }
     fn run_name(
-        &self,
+        &mut self,
         name: &str,
         vars: &mut Variables,
         params: Vec<ast::Value>,
         labels: &mut HashMap<String, i64>,
         i: &mut usize,
-        funcs: &mut HashMap<String, ast::Func>,
     ) -> ast::Value {
-        self.run(self.idx[name], vars, params, labels, i, funcs)
+        self.run(self.idx[name], vars, params, labels, i)
+    }
+    fn get(&self, idx: usize) -> ast::Func {
+        self.funcs[idx].clone()
+    }
+    fn get_name(&self, name: &str) -> ast::Func {
+        let i = self.idx[name];
+        self.get(i)
     }
 }
 
 pub fn run(code: ast::Program) {
     let mut vars = Variables::new();
     let mut labels: HashMap<String, i64> = HashMap::new();
-    let mut funcs: HashMap<String, ast::Func> = HashMap::new();
+    let mut funcs = Functions::new();
 
     let mut i = 0;
     let mut ret_val = ast::Value::Nil;
@@ -114,7 +119,7 @@ fn eval_instruction(
     i: &mut usize,
     vars: &mut Variables,
     labels: &mut HashMap<String, i64>,
-    funcs: &mut HashMap<String, ast::Func>,
+    funcs: &mut Functions,
     ret: &mut ast::Value,
 ) {
     match ln {
@@ -174,23 +179,21 @@ fn eval_instruction(
         }
         ast::Instruction::Print(var) => {
             let to_print = match var {
-                ast::Expr::Func(name) => {
-                    exec_block(funcs[name].clone(), vars, vec![], i, labels, funcs)
-                }
+                ast::Expr::Func(name) => funcs.run_name(name, vars, vec![], labels, i),
                 ast::Expr::Variable(name) => vars.get(name.to_string()).unwrap().clone(),
                 ast::Expr::Literal(lit) => lit.clone(),
             };
             println!("{:?}", to_print);
         }
         ast::Instruction::Func { name, params, body } => {
-            funcs.insert(
+            funcs.create(
                 name.clone(),
                 ast::Func::from_vals(body.0.clone(), params.to_owned()),
             );
         }
         ast::Instruction::Call(call) => {
             exec_block(
-                funcs[&call.name].clone(),
+                funcs.get_name(&call.name).clone(),
                 vars,
                 call.params
                     .iter()
@@ -228,7 +231,7 @@ fn exec_block(
     params: Vec<ast::Value>,
     i: &mut usize,
     labels: &mut HashMap<String, i64>,
-    funcs: &mut HashMap<String, ast::Func>,
+    funcs: &mut Functions,
 ) -> ast::Value {
     vars.enter_scope();
     for (i, e) in params.iter().enumerate() {
@@ -277,7 +280,7 @@ fn eval(
     ex: ast::Expr,
     vars: &mut Variables,
     i: &mut usize,
-    funcs: &mut HashMap<String, ast::Func>,
+    funcs: &mut Functions,
     labels: &mut HashMap<String, i64>,
 ) -> ast::Value {
     match ex {
@@ -290,7 +293,7 @@ fn eval(
             ),
         },
         ast::Expr::Func(f) => {
-            let fn_body = funcs[f.as_str()].clone();
+            let fn_body = funcs.get_name(f.as_str()).clone();
             exec_block(fn_body, vars, vec![], i, labels, funcs)
         }
     }
@@ -303,8 +306,8 @@ pub fn eval_lambda(
     params: Vec<ast::Value>,
     labels: &mut HashMap<String, i64>,
     i: &mut usize,
-    funcs: &mut HashMap<String, ast::Func>,
+    funcs: &mut Functions,
 ) -> ast::Value {
     let idx = fns.lambda(lambda);
-    fns.run(idx, vars, params, labels, i, funcs)
+    fns.run(idx, vars, params, labels, i)
 }
