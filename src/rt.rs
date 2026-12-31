@@ -83,12 +83,18 @@ impl Functions {
     ) -> ast::Value {
         self.run(self.idx[name], vars, params, labels, i)
     }
-    fn get(&self, idx: usize) -> ast::Func {
-        self.funcs[idx].clone()
+    fn get(&self, idx: &usize) -> ast::Func {
+        self.funcs[*idx].clone()
+    }
+    fn try_get_name(&self, name: &str) -> Option<ast::Func> {
+        match self.idx.get(name) {
+            Some(i) => Some(self.get(i)),
+            None => None,
+        }
     }
     fn get_name(&self, name: &str) -> ast::Func {
         let i = self.idx[name];
-        self.get(i)
+        self.get(&i)
     }
 }
 
@@ -292,10 +298,19 @@ fn eval(
                 name.clone()
             ),
         },
-        ast::Expr::Func(f) => {
-            let fn_body = funcs.get_name(f.as_str()).clone();
-            exec_block(fn_body, vars, vec![], i, labels, funcs)
-        }
+        ast::Expr::Func(ref f) => match funcs.try_get_name(f.as_str()) {
+            Some(func) => {
+                let fn_body = func.clone();
+                exec_block(fn_body, vars, vec![], i, labels, funcs)
+            }
+            None => {
+                if let ast::Value::Lambda(l) = vars.get(f.to_string()).unwrap() {
+                    exec_block(l, vars, vec![], i, labels, funcs)
+                } else {
+                    panic!("Attempted to call non-function {:?} as a function", ex)
+                }
+            }
+        },
     }
 }
 
