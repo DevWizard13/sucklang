@@ -39,6 +39,7 @@ impl Variables {
                 return Ok(v.clone());
             }
         }
+        eprintln!("Failed to get var {}", name);
         return Err(());
     }
 }
@@ -57,11 +58,11 @@ impl Functions {
     }
     fn create(&mut self, name: String, body: ast::Func) {
         self.funcs.push(body);
-        self.idx.insert(name, self.funcs.len());
+        self.idx.insert(name, self.funcs.len() - 1);
     }
     fn lambda(&mut self, body: ast::Func) -> usize {
         self.funcs.push(body);
-        return self.funcs.len();
+        return self.funcs.len() - 1;
     }
     fn run(
         &mut self,
@@ -95,6 +96,9 @@ impl Functions {
     fn get_name(&self, name: &str) -> ast::Func {
         let i = self.idx[name];
         self.get(&i)
+    }
+    fn try_get_idx(&self, name: &str) -> Option<&usize> {
+        self.idx.get(name)
     }
 }
 
@@ -199,7 +203,7 @@ fn eval_instruction(
         }
         ast::Instruction::Call(call) => {
             exec_block(
-                funcs.get_name(&call.name).clone(),
+                get_func(&call.name, vars, funcs),
                 vars,
                 call.params
                     .iter()
@@ -227,6 +231,10 @@ fn eval_instruction(
             while condition_eval(cnd, vars) {
                 exec_block(Func::no_params(blk.clone()), vars, vec![], i, labels, funcs);
             }
+        }
+        ast::Instruction::Assign(name, val) => {
+            let newval = eval(val.to_owned(), vars, i, funcs, labels);
+            vars.assign(name.to_string(), newval);
         }
     };
 }
@@ -325,4 +333,23 @@ pub fn eval_lambda(
 ) -> ast::Value {
     let idx = fns.lambda(lambda);
     fns.run(idx, vars, params, labels, i)
+}
+
+fn find_func(name: &str, vars: &mut Variables, funcs: &mut Functions) -> usize {
+    match funcs.try_get_idx(name) {
+        Some(f) => f.to_owned(),
+        None => {
+            if let ast::Value::Lambda(f) = vars.get(name.to_string()).expect("can't get lambda var")
+            {
+                funcs.lambda(f)
+            } else {
+                panic!("No such function or lambda: {}", name)
+            }
+        }
+    }
+}
+
+fn get_func(name: &str, vars: &mut Variables, funcs: &mut Functions) -> ast::Func {
+    let i = find_func(name, vars, funcs);
+    funcs.get(&i)
 }

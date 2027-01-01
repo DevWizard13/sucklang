@@ -1,0 +1,8 @@
+let x;
+x = (y) { print y; };
+let z;
+input z;
+fn test_lambda(f) {
+	call f(z);
+};
+call test_lambda(x);

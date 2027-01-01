@@ -6,6 +6,7 @@ parsers! {
     pub Instructions -> Vec<ast::Instruction>
         { (Instruction.delim_by(Newln).collect(), Newln.drop()).opt_default()}
     pub Instruction -> ast::Instruction {
+        @v=Var.slice(), "=".pad(), @e=Expr => ast::Instruction::Assign(v.to_string(), e);
         "let".pad(), @v=Var.slice() => ast::Instruction::Let(v.to_string());
         "input".pad(), @v=Var.slice() => ast::Instruction::Input(v.to_string());
         "add".pad(), @lhs=Var.slice(), Sep, @rhs=Digits.slice()
@@ -39,6 +40,7 @@ parsers! {
         @v=Var.slice() => ast::Expr::Variable(v.to_string());
     }
     Value -> ast::Value {
+        @params=Params, Sep, @body=Block => ast::Value::Lambda(ast::Func{params, body: body.0});
         '"', @s=char_filter(|c: char| !&c.is_ascii_whitespace()).rep().slice(), '"'
             => ast::Value::Str(str::to_string(s));
         @d=(Digits, ".", Digits.opt()).slice()
@@ -46,7 +48,6 @@ parsers! {
         @d=Digits.slice() => ast::Value::Int(d.parse().expect("failed to parse int"));
         "true" => ast::Value::Bool(true);
         "false" => ast::Value::Bool(false);
-        @params=Params, Sep, @body=Block => ast::Value::Lambda(ast::Func{params, body: body.0});
     }
     Condition -> ast::Condition {@lhs=Var.slice(), Sep, @op=BoolOp, Sep, @rhs=Digits.slice()
         => ast::Condition{ lhs: lhs.parse().unwrap(), op, rhs: rhs.parse().unwrap() }}

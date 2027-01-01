@@ -66,6 +66,7 @@ pub enum Instruction {
     Return(Expr),
     While(Condition, Block),
     For(Expr, Block),
+    Assign(String, Expr),
 }
 
 #[derive(Debug, Clone, PartialEq)]
